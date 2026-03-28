@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RequestForge - Advanced HTTP Interceptor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1 class="logo">� RequestForge</h1>
+                <div class="header-status">
+                    <span id="connection-status" class="status-indicator">●</span>
+                    <span id="status-text">Connecting...</span>
+                    <span id="request-count" class="request-counter">Requests: 0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar Navigation -->
+            <nav class="sidebar">
+                <div class="nav-section">
+                    <h3>Tools</h3>
+                    <button class="nav-button active" data-tab="proxy">
+                        <span>📊 Proxy History</span>
+                    </button>
+                    <button class="nav-button" data-tab="repeater">
+                        <span>🔄 Repeater</span>
+                    </button>
+                    <button class="nav-button" data-tab="decoder">
+                        <span>🔐 Decoder</span>
+                    </button>
+                    <button class="nav-button" data-tab="intruder">
+                        <span>⚔️ Intruder</span>
+                    </button>
+                    <button class="nav-button" data-tab="settings">
+                        <span>⚙️ Settings</span>
+                    </button>
+                </div>
+                
+                <div class="nav-section">
+                    <h3>Actions</h3>
+                    <button id="clear-history-btn" class="nav-button danger">
+                        <span>🗑️ Clear History</span>
+                    </button>
+                    <button id="export-har-btn" class="nav-button">
+                        <span>📥 Export HAR</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Proxy History Tab -->
+                <div id="proxy-tab" class="tab-content active">
+                    <div class="panel-header">
+                        <h2>Proxy History</h2>
+                        <div class="filter-controls">
+                            <input 
+                                type="text" 
+                                id="url-filter" 
+                                placeholder="Filter by URL..." 
+                                class="filter-input"
+                            >
+                            <select id="method-filter" class="filter-select">
+                                <option value="">All Methods</option>
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                                <option value="DELETE">DELETE</option>
+                                <option value="PATCH">PATCH</option>
+                                <option value="HEAD">HEAD</option>
+                                <option value="OPTIONS">OPTIONS</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="split-pane">
+                        <!-- Left: Request List -->
+                        <div class="pane left-pane">
+                            <div class="pane-header">
+                                <h3>Intercepted Requests</h3>
+                                <span id="request-total" class="pane-count">0</span>
+                            </div>
+                            <div id="request-list" class="request-list">
+                                <div class="empty-state">No requests intercepted yet</div>
+                            </div>
+                        </div>
+
+                        <!-- Right: Request/Response Details -->
+                        <div class="pane right-pane">
+                            <div class="pane-header">
+                                <h3>Request Details</h3>
+                                <button id="clear-details-btn" class="btn btn-small">Clear</button>
+                            </div>
+
+                            <!-- Tabs for Request/Response -->
+                            <div class="detail-tabs">
+                                <button class="detail-tab active" data-detail="request">
+                                    Request
+                                </button>
+                                <button class="detail-tab" data-detail="response">
+                                    Response
+                                </button>
+                                <button class="detail-tab" data-detail="raw">
+                                    Raw
+                                </button>
+                            </div>
+
+                            <!-- Request Details -->
+                            <div id="request-detail" class="detail-content active">
+                                <div id="no-selection" class="empty-state">
+                                    Select a request to view details
+                                </div>
+                                
+                                <div id="request-details-content" style="display: none;">
+                                    <div class="detail-section">
+                                        <h4>Method & URL</h4>
+                                        <div class="method-line">
+                                            <span id="detail-method" class="method-badge">GET</span>
+                                            <span id="detail-url" class="url-text"></span>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <h4>Request Headers</h4>
+                                        <table id="request-headers" class="headers-table">
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <h4>Request Body</h4>
+                                        <div id="request-body" class="code-block">
+                                            <pre></pre>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <h4>Query Parameters</h4>
+                                        <table id="query-params" class="params-table">
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Response Details -->
+                            <div id="response-detail" class="detail-content">
+                                <div id="no-response" class="empty-state">
+                                    No response data available
+                                </div>
+                                
+                                <div id="response-details-content" style="display: none;">
+                                    <div class="detail-section">
+                                        <h4>Response Status</h4>
+                                        <div class="response-line">
+                                            <span id="detail-status" class="status-badge">200</span>
+                                            <span id="detail-status-text">OK</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <h4>Response Headers</h4>
+                                        <table id="response-headers" class="headers-table">
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="detail-section">
+                                        <h4>Response Body</h4>
+                                        <div id="response-body" class="code-block">
+                                            <pre></pre>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Raw Request -->
+                            <div id="raw-detail" class="detail-content">
+                                <div id="no-raw" class="empty-state">
+                                    Select a request to view raw format
+                                </div>
+                                
+                                <div id="raw-details-content" style="display: none;">
+                                    <textarea id="raw-request-text" class="raw-editor" readonly></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Repeater Tab -->
+                <div id="repeater-tab" class="tab-content">
+                    <div class="panel-header">
+                        <h2>Repeater - Resend Modified Requests</h2>
+                    </div>
+
+                    <div class="split-pane">
+                        <!-- Left: Request Editor -->
+                        <div class="pane left-pane">
+                            <div class="pane-header">
+                                <h3>Request</h3>
+                            </div>
+
+                            <div class="detail-section">
+                                <label for="repeater-method">Method:</label>
+                                <select id="repeater-method" class="input-field">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                    <option value="PATCH">PATCH</option>
+                                    <option value="HEAD">HEAD</option>
+                                </select>
+                            </div>
+
+                            <div class="detail-section">
+                                <label for="repeater-url">URL:</label>
+                                <input 
+                                    type="text" 
+                                    id="repeater-url" 
+                                    class="input-field full-width"
+                                    placeholder="https://example.com/api/endpoint"
+                                >
+                            </div>
+
+                            <div class="detail-section">
+                                <label for="repeater-headers">Headers (JSON):</label>
+                                <textarea 
+                                    id="repeater-headers"
+                                    class="code-editor"
+                                    placeholder='{"Content-Type": "application/json"}'
+                                ></textarea>
+                            </div>
+
+                            <div class="detail-section">
+                                <label for="repeater-body">Body:</label>
+                                <textarea 
+                                    id="repeater-body"
+                                    class="code-editor"
+                                    placeholder="Request body (leave empty for GET requests)"
+                                ></textarea>
+                            </div>
+
+                            <button id="send-request-btn" class="btn btn-primary btn-large">
+                                ▶ Send Request
+                            </button>
+                        </div>
+
+                        <!-- Right: Response -->
+                        <div class="pane right-pane">
+                            <div class="pane-header">
+                                <h3>Response</h3>
+                            </div>
+
+                            <div id="repeater-response" class="empty-state">
+                                Response will appear here after sending a request
+                            </div>
+
+                            <div id="response-content" style="display: none;">
+                                <div class="detail-section">
+                                    <h4>Status</h4>
+                                    <div class="response-line">
+                                        <span id="repeater-status" class="status-badge">200</span>
+                                        <span id="repeater-response-time">0ms</span>
+                                    </div>
+                                </div>
+
+                                <div class="detail-section">
+                                    <h4>Headers</h4>
+                                    <table id="repeater-headers-display" class="headers-table">
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+
+                                <div class="detail-section">
+                                    <h4>Body</h4>
+                                    <div class="code-block">
+                                        <pre id="repeater-body-display"></pre>
+                                    </div>
+                                </div>
+
+                                <div class="detail-section">
+                                    <strong>Size:</strong> <span id="repeater-size">0</span> bytes
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decoder Tab -->
+                <div id="decoder-tab" class="tab-content">
+                    <div class="panel-header">
+                        <h2>Decoder - Encoding/Decoding Tools</h2>
+                    </div>
+
+                    <div class="split-pane">
+                        <!-- Decoder Navigation -->
+                        <div class="pane left-pane">
+                            <div class="pane-header">
+                                <h3>Decoders</h3>
+                            </div>
+
+                            <div class="decoder-list">
+                                <button class="decoder-button active" data-decoder="base64">
+                                    🔐 Base64
+                                </button>
+                                <button class="decoder-button" data-decoder="url">
+                                    🔗 URL Encoding
+                                </button>
+                                <button class="decoder-button" data-decoder="hex">
+                                    16️⃣ Hex
+                                </button>
+                                <button class="decoder-button" data-decoder="jwt">
+                                    🎫 JWT
+                                </button>
+                                <button class="decoder-button" data-decoder="json">
+                                    {} JSON Format
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Decoder Content -->
+                        <div class="pane right-pane">
+                            <div id="base64-decoder" class="decoder-content active">
+                                <div class="decoder-section">
+                                    <h4>Base64 Encode / Decode</h4>
+                                    <textarea 
+                                        id="base64-input"
+                                        class="code-editor"
+                                        placeholder="Enter text to encode or Base64 to decode..."
+                                    ></textarea>
+                                    <div class="button-group">
+                                        <button id="base64-encode-btn" class="btn btn-secondary">Encode</button>
+                                        <button id="base64-decode-btn" class="btn btn-secondary">Decode</button>
+                                    </div>
+                                    <h5>Output:</h5>
+                                    <div id="base64-output" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="url-decoder" class="decoder-content" style="display: none;">
+                                <div class="decoder-section">
+                                    <h4>URL Encode / Decode</h4>
+                                    <textarea 
+                                        id="url-input"
+                                        class="code-editor"
+                                        placeholder="Enter URL or encoded string..."
+                                    ></textarea>
+                                    <div class="button-group">
+                                        <button id="url-encode-btn" class="btn btn-secondary">Encode</button>
+                                        <button id="url-decode-btn" class="btn btn-secondary">Decode</button>
+                                    </div>
+                                    <h5>Output:</h5>
+                                    <div id="url-output" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="hex-decoder" class="decoder-content" style="display: none;">
+                                <div class="decoder-section">
+                                    <h4>Hex Encode / Decode</h4>
+                                    <textarea 
+                                        id="hex-input"
+                                        class="code-editor"
+                                        placeholder="Enter text or hex string..."
+                                    ></textarea>
+                                    <div class="button-group">
+                                        <button id="hex-encode-btn" class="btn btn-secondary">Encode</button>
+                                        <button id="hex-decode-btn" class="btn btn-secondary">Decode</button>
+                                    </div>
+                                    <h5>Output:</h5>
+                                    <div id="hex-output" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="jwt-decoder" class="decoder-content" style="display: none;">
+                                <div class="decoder-section">
+                                    <h4>JWT Decoder</h4>
+                                    <textarea 
+                                        id="jwt-input"
+                                        class="code-editor"
+                                        placeholder="Paste JWT token here..."
+                                    ></textarea>
+                                    <button id="jwt-decode-btn" class="btn btn-secondary">Decode</button>
+                                    <h5>Header:</h5>
+                                    <div id="jwt-header" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                    <h5>Payload:</h5>
+                                    <div id="jwt-payload" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                    <h5>Signature:</h5>
+                                    <div id="jwt-signature" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="json-decoder" class="decoder-content" style="display: none;">
+                                <div class="decoder-section">
+                                    <h4>JSON Formatter</h4>
+                                    <textarea 
+                                        id="json-input"
+                                        class="code-editor"
+                                        placeholder="Paste JSON here..."
+                                    ></textarea>
+                                    <div class="button-group">
+                                        <button id="json-format-btn" class="btn btn-secondary">Format</button>
+                                        <button id="json-minify-btn" class="btn btn-secondary">Minify</button>
+                                    </div>
+                                    <h5>Output:</h5>
+                                    <div id="json-output" class="code-block">
+                                        <pre></pre>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Intruder Tab -->
+                <div id="intruder-tab" class="tab-content">
+                    <div class="panel-header">
+                        <h2>🎯 Intruder - Automated Testing</h2>
+                    </div>
+
+                    <div class="split-pane">
+                        <!-- Left: Configuration -->
+                        <div class="pane left-pane">
+                            <div class="pane-header">
+                                <h3>Configuration</h3>
+                            </div>
+
+                            <div class="detail-section" style="padding: 15px;">
+                                <label for="intruder-method">Method:</label>
+                                <select id="intruder-method" class="input-field">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                    <option value="PATCH">PATCH</option>
+                                </select>
+
+                                <label for="intruder-url" style="margin-top: 10px;">Target URL:</label>
+                                <input 
+                                    type="text" 
+                                    id="intruder-url" 
+                                    class="input-field full-width"
+                                    placeholder="https://example.com/api/endpoint"
+                                >
+
+                                <label for="intruder-position" style="margin-top: 10px;">Attack Position:</label>
+                                <select id="intruder-position" class="input-field">
+                                    <option value="query">Query Parameter</option>
+                                    <option value="body">Body Parameter</option>
+                                    <option value="header">Header</option>
+                                    <option value="path">Path Parameter</option>
+                                </select>
+
+                                <label for="intruder-param-name" style="margin-top: 10px;">Parameter Name:</label>
+                                <input 
+                                    type="text" 
+                                    id="intruder-param-name" 
+                                    class="input-field full-width"
+                                    placeholder="e.g., id, username, token"
+                                >
+
+                                <label for="intruder-payloads" style="margin-top: 10px;">Payloads (one per line):</label>
+                                <textarea 
+                                    id="intruder-payloads"
+                                    class="code-editor"
+                                    style="height: 150px; margin-top: 5px;"
+                                    placeholder="1&#10;2&#10;3&#10;test&#10;admin&#10;..."></textarea>
+
+                                <button id="intruder-start-btn" class="btn btn-primary btn-large" style="margin-top: 15px; width: 100%;">
+                                    ▶ Start Attack
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right: Results -->
+                        <div class="pane right-pane">
+                            <div class="pane-header">
+                                <h3>Results</h3>
+                                <span id="intruder-result-count" class="pane-count">0</span>
+                            </div>
+
+                            <div id="intruder-results" class="request-list">
+                                <div class="empty-state">Results will appear here after starting attack</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div id="settings-tab" class="tab-content">
+                    <div class="panel-header">
+                        <h2>Settings & Configuration</h2>
+                    </div>
+
+                    <div class="settings-content">
+                        <div class="settings-section">
+                            <h3>Proxy Configuration</h3>
+                            <div class="setting-item">
+                                <label for="proxy-port">Proxy Port:</label>
+                                <input type="number" id="proxy-port" class="input-field" value="8080" min="1024" max="65535">
+                                <span class="help-text">Default: 8080</span>
+                            </div>
+
+                            <div class="setting-item">
+                                <label for="backend-host">Backend Host:</label>
+                                <input type="text" id="backend-host" class="input-field" value="127.0.0.1" readonly>
+                                <span class="help-text">Read-only - running locally for security</span>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h3>Filters & Exclusions</h3>
+                            <div class="setting-item">
+                                <label for="exclude-extensions">Exclude Extensions (comma-separated):</label>
+                                <input 
+                                    type="text" 
+                                    id="exclude-extensions"
+                                    class="input-field full-width"
+                                    value="css,jpg,png,gif,ico,svg,woff,woff2,ttf"
+                                    placeholder="css,js,png,jpg,gif,ico,svg"
+                                >
+                            </div>
+
+                            <div class="setting-item">
+                                <label for="exclude-domains">Exclude Domains (one per line):</label>
+                                <textarea 
+                                    id="exclude-domains"
+                                    class="code-editor short"
+                                    placeholder="analytics.google.com&#10;pixel.facebook.com"
+                                ></textarea>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h3>Certificate Management</h3>
+                            <div class="setting-item">
+                                <p class="help-text">
+                                    To intercept HTTPS traffic, you need to install your system's Root CA certificate.
+                                </p>
+                                <div class="button-group">
+                                    <button id="download-cert-btn" class="btn btn-primary">
+                                        📥 Download CA Certificate
+                                    </button>
+                                    <button id="cert-info-btn" class="btn btn-secondary">
+                                        ℹ️ View Certificate Info
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="certificate-info" id="cert-info" style="display: none;">
+                                <pre id="cert-details"></pre>
+                            </div>
+                        </div>
+
+                        <div class="settings-section">
+                            <h3>Proxy Installation Instructions</h3>
+                            <div class="instructions">
+                                <h4>Firefox Browser</h4>
+                                <ol>
+                                    <li>Go to Settings → Network Settings</li>
+                                    <li>Scroll to "Network Proxy"</li>
+                                    <li>Select "Manual proxy configuration"</li>
+                                    <li>Set HTTP Proxy: <code>127.0.0.1</code> Port: <code>8080</code></li>
+                                    <li>Check "Use this proxy for all protocols"</li>
+                                    <li>Click OK</li>
+                                </ol>
+
+                                <h4>Chrome/Chromium</h4>
+                                <ol>
+                                    <li>Use system proxy settings (see your OS below)</li>
+                                    <li>Or launch with: <code>--proxy-server="127.0.0.1:8080"</code></li>
+                                </ol>
+
+                                <h4>Windows</h4>
+                                <ol>
+                                    <li>Settings → Network & Internet → Proxy</li>
+                                    <li>Enable "Manual proxy setup"</li>
+                                    <li>Set proxy address: <code>127.0.0.1:8080</code></li>
+                                </ol>
+
+                                <h4>macOS</h4>
+                                <ol>
+                                    <li>System Preferences → Network → Advanced → Proxies</li>
+                                    <li>Check "Web Proxy (HTTP)"</li>
+                                    <li>Enter: <code>127.0.0.1</code> Port: <code>8080</code></li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu">
+        <div class="context-menu-item" data-action="send-to-repeater">
+            <span class="context-menu-icon">🔄</span>
+            <span>Send to Repeater</span>
+        </div>
+        <div class="context-menu-item" data-action="send-to-decoder">
+            <span class="context-menu-icon">🔐</span>
+            <span>Send to Decoder</span>
+        </div>
+        <div class="context-menu-divider"></div>
+        <div class="context-menu-item" data-action="copy-url">
+            <span class="context-menu-icon">📋</span>
+            <span>Copy URL</span>
+        </div>
+        <div class="context-menu-item" data-action="copy-as-curl">
+            <span class="context-menu-icon">⌨️</span>
+            <span>Copy as cURL</span>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/decoder.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/repeater.js') }}"></script>
+</body>
+</html>

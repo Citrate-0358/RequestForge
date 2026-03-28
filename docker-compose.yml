@@ -1,0 +1,28 @@
+version: '3.8'
+
+services:
+  requestforge:
+    build: .
+    container_name: requestforge
+    ports:
+      - "5000:5000"    # Flask backend
+      - "8080:8080"    # HTTP proxy
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=change-this-in-production
+    volumes:
+      - ./logs:/app/logs
+      - ./.mitmproxy:/app/.mitmproxy
+    networks:
+      - requestforge-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+networks:
+  requestforge-network:
+    driver: bridge
