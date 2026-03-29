@@ -559,4 +559,4 @@ Built with:
 
 ---
 
-**🌟 If you find this project useful, please consider giving it a star!**
+**🌟 If you find this project useful, consider giving it a star!**
