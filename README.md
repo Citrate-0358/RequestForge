@@ -247,7 +247,7 @@ Automatically format/minify JSON with syntax validation.
 
 ---
 
-## 🚨 Advanced Features
+## 🚨 Advanced Features!!
 
 ### Request Modification
 Edit raw HTTP requests with full control:
